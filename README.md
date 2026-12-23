@@ -1,76 +1,41 @@
-# \## Overview
+# BomberMan – FPGA Game
 
-# This project is a Bomberman-style game implemented in \*\*SystemVerilog\*\* and deployed on an \*\*FPGA\*\*.  
+A fully functional Bomberman-style game developed in **SystemVerilog** on an **FPGA** as part of a digital design laboratory at the Technion.
 
-# The game renders in real-time through a \*\*VGA output\*\* and uses a \*\*keyboard interface\*\* for control.  
+The project combines digital logic design, hardware integration, real-time graphics and finite state machines.
 
-# It includes a grid/map, moving objects, bombs/explosions, hazards, a score/lives HUD, and win/lose screens.
+## Features
 
-# 
+- **Real-time graphics** on a 640 × 480 VGA display
+- **PS/2 keyboard controls** for player movement and bomb placement
+- **Timed explosions** that destroy walls and change the maze
+- **Collision detection** for walls, enemies and mines
+- **On-screen score, lives and countdown timer** with dedicated win and loss screens
+- **Sound effects** for gameplay events
 
-# \## Gameplay / Logic
+## Hardware Design
 
-# \- \*\*Grid-based map:\*\* The world is drawn as a tile/grid scene (background + walls/objects).
+| Component | Implementation |
+| --- | --- |
+| [Finite state machines](RTL/VGA/Controller.sv) | Separate controllers manage player movement, bomb mechanics and game state. |
+| [Collision detection](RTL/VGA/smileyBitMap.sv#L61-L90) | Pixel overlap signals a collision. An edge code identifies the side of the player that made contact. |
+| [Fixed-point arithmetic](RTL/VGA/smiley_move.sv) | Integer calculations track the player’s position with 1/64-pixel precision. |
+| [Graphics rendering](RTL/VGA/objects_mux.sv) | A priority multiplexer selects the visible color when bitmap layers overlap. |
+| [Timing logic](RTL/VGA/bomb_placement.sv) | Counter pulses control the bomb fuse and explosion duration. Player movement updates once per frame. |
 
-# \- \*\*Movement + collisions:\*\* The player moves around the map while collision logic prevents walking through walls/blocked tiles.
+## Technologies
 
-# \- \*\*Bomb mechanics:\*\* The player can place a bomb; after a short delay it triggers an \*\*explosion\*\* that affects nearby tiles/objects.
+| Category | Technology |
+| --- | --- |
+| HDL | SystemVerilog |
+| Development | Intel Quartus Prime |
+| Hardware | FPGA |
+| Display | VGA |
+| Input | PS/2 keyboard |
 
-# \- \*\*Destructible elements:\*\* Some walls/objects can be destroyed by explosions (map changes during the game).
+## Running the Project
 
-# \- \*\*Enemies / hazards:\*\* Moving hazards (e.g., ghost/mines) interact with the player via collision/hit logic.
-
-# \- \*\*HUD:\*\* On-screen display for \*\*hearts\*\*, \*\*score\*\*, and a \*\*timer\*\*.
-
-# \- \*\*Game states:\*\* Normal gameplay plus dedicated \*\*WIN\*\* and \*\*GAME OVER\*\* screens.
-
-# \- \*\*Audio:\*\* Sound effects for game start, bomb placement, explosions, and win/lose events .
-
-# 
-
-# \## Technologies Used
-
-# \- \*\*SystemVerilog\*\*
-
-# \- \*\*Quartus\*\*
-
-# \- \*\*VGA Controller\*\* (real-time display)
-
-# \- \*\*PS/2 Keyboard\*\* interface (input)
-
-# 
-
-# \## Project Structure (main modules)
-
-# \- `TOP\_VGA\_DEMO\_KBD` – Top-level integration (VGA + keyboard + game)
-
-# \- `VGA\_Controller.sv` – VGA timing + pixel coordinates
-
-# \- `objects\_mux.sv` – Layer/object composition into final RGB
-
-# \- `matrix\_display.sv` – Map/grid rendering (walls/explosions/mines, etc.)
-
-# \- `bomb\_placement.sv` – Bomb placement + timing trigger
-
-# \- `hit.sv` / `hit\_detect` – Collision \& hit detection
-
-# \- `hearts\_display.sv`, `score\_display.sv`, `score\_value.sv`, `timerbitmap.sv` – HUD
-
-# \- `win\_display.sv`, `game\_over\_display.sv` – End screens
-
-# \- `one\_sec\_counter.sv` – Timing pulses (delays, countdowns)
-
-# 
-
-# \## How to Run
-
-# 1\. Open the project in \*\*Quartus\*\*
-
-# 2\. Compile
-
-# 3\. Program the FPGA
-
-# 4\. Connect a VGA display + keyboard input (per your board wiring)
-
-
-
+1. Restore [`project_final.1.qar`](project_final.1.qar) in Quartus Prime.
+2. Verify the FPGA device and pin assignments for your board.
+3. Compile the project and program the FPGA.
+4. Connect a VGA display and a PS/2 keyboard.
