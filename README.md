@@ -1,76 +1,55 @@
-# \## Overview
+# BomberMan on FPGA
 
-# This project is a Bomberman-style game implemented in \*\*SystemVerilog\*\* and deployed on an \*\*FPGA\*\*.  
+**SystemVerilog · Intel Quartus · 640 × 480 VGA · PS/2 keyboard**
 
-# The game renders in real-time through a \*\*VGA output\*\* and uses a \*\*keyboard interface\*\* for control.  
+A real-time arcade game built on an FPGA for a digital design lab at the Technion. The player navigates a maze, places timed bombs, and dodges a ghost and mines. Destroying eight walls earns the 80 points needed to win.
 
-# It includes a grid/map, moving objects, bombs/explosions, hazards, a score/lives HUD, and win/lose screens.
+My work focused on **player movement, collision response, and bomb timing**. One design challenge tied all three together. The display scans one pixel at a time, but a player touching a wall should trigger just one response per frame.
 
-# 
+[Explore the RTL](RTL/VGA) · [View the top-level schematic](RTL/VGA/TOP_VGA_DEMO_KBD.bdf) · [Quartus project archive](project_final.1.qar)
 
-# \## Gameplay / Logic
+## How the hardware detects a collision
 
-# \- \*\*Grid-based map:\*\* The world is drawn as a tile/grid scene (background + walls/objects).
+The VGA controller broadcasts the current pixel coordinates. Each object independently decides whether to draw at that location. When the player and a wall both request the same pixel, the collision logic detects an overlap. A separate priority multiplexer chooses the color shown on screen.
 
-# \- \*\*Movement + collisions:\*\* The player moves around the map while collision logic prevents walking through walls/blocked tiles.
+```mermaid
+flowchart TD
+    V["VGA pixel coordinates"] --> P["Player bitmap"]
+    V --> W["Wall map"]
+    P -->|Draw request| C["Collision detection"]
+    W -->|Draw request| C
+    P -->|Edge code| M["Movement FSM"]
+    C -->|Hit| M
+    M -->|Position| P
+    P -->|Color and request| R["RGB priority mux"]
+    W -->|Color and request| R
+    R --> D["VGA display"]
+```
 
-# \- \*\*Bomb mechanics:\*\* The player can place a bomb; after a short delay it triggers an \*\*explosion\*\* that affects nearby tiles/objects.
+**Example · Moving right into a wall**
 
-# \- \*\*Destructible elements:\*\* Some walls/objects can be destroyed by explosions (map changes during the game).
+1. The [player bitmap](RTL/VGA/smileyBitMap.sv#L61-L90) uses an 8 × 8 lookup table to identify which part of the 32 × 32 sprite is being drawn. A pixel on the right edge carries the code `0010`.
+2. On a collision, the [movement controller](RTL/VGA/smiley_move.sv#L134-L185) checks the edge code and the direction of travel. If the player is moving right, it reverses the horizontal velocity.
+3. The controller waits for the next frame before updating position. This keeps adjacent overlapping pixels from triggering repeated responses during the same scan.
 
-# \- \*\*Enemies / hazards:\*\* Moving hazards (e.g., ghost/mines) interact with the player via collision/hit logic.
+## Design highlights
 
-# \- \*\*HUD:\*\* On-screen display for \*\*hearts\*\*, \*\*score\*\*, and a \*\*timer\*\*.
+| Feature | Hardware implementation |
+| --- | --- |
+| [Player movement](RTL/VGA/smiley_move.sv) | Fixed-point coordinates retain 1/64-pixel precision between frames. The display receives integer coordinates. |
+| [Bomb timing](RTL/VGA/bomb_placement.sv) | A rising-edge detector turns a held key into a single placement event. A four-state controller handles the fuse, explosion, and mine trigger. |
+| [Game control](RTL/VGA/Controller.sv) | The controller tracks score, checks lives and time, and selects the win or loss state. An initialization flag delays these checks for one clock cycle after reset. |
+| [Display layers](RTL/VGA/objects_mux.sv) | A priority mux combines the maze, sprites, explosions, hearts, score, and timer into one RGB output. |
 
-# \- \*\*Game states:\*\* Normal gameplay plus dedicated \*\*WIN\*\* and \*\*GAME OVER\*\* screens.
+## Run on hardware
 
-# \- \*\*Audio:\*\* Sound effects for game start, bomb placement, explosions, and win/lose events .
+1. Clone the repository and open Intel Quartus Prime.
+2. Choose **Project → Restore Archived Project** and select [project_final.1.qar](project_final.1.qar).
+3. Check the target FPGA and pin assignments against your board, then compile the restored project.
+4. Connect a VGA monitor and PS/2 keyboard. Use the Quartus Programmer to load the compiled design onto the FPGA.
 
-# 
+Use the directional keys to move and **Enter** to place a bomb. Watch the timer and remaining lives while clearing the maze.
 
-# \## Technologies Used
+---
 
-# \- \*\*SystemVerilog\*\*
-
-# \- \*\*Quartus\*\*
-
-# \- \*\*VGA Controller\*\* (real-time display)
-
-# \- \*\*PS/2 Keyboard\*\* interface (input)
-
-# 
-
-# \## Project Structure (main modules)
-
-# \- `TOP\_VGA\_DEMO\_KBD` – Top-level integration (VGA + keyboard + game)
-
-# \- `VGA\_Controller.sv` – VGA timing + pixel coordinates
-
-# \- `objects\_mux.sv` – Layer/object composition into final RGB
-
-# \- `matrix\_display.sv` – Map/grid rendering (walls/explosions/mines, etc.)
-
-# \- `bomb\_placement.sv` – Bomb placement + timing trigger
-
-# \- `hit.sv` / `hit\_detect` – Collision \& hit detection
-
-# \- `hearts\_display.sv`, `score\_display.sv`, `score\_value.sv`, `timerbitmap.sv` – HUD
-
-# \- `win\_display.sv`, `game\_over\_display.sv` – End screens
-
-# \- `one\_sec\_counter.sv` – Timing pulses (delays, countdowns)
-
-# 
-
-# \## How to Run
-
-# 1\. Open the project in \*\*Quartus\*\*
-
-# 2\. Compile
-
-# 3\. Program the FPGA
-
-# 4\. Connect a VGA display + keyboard input (per your board wiring)
-
-
-
+This project builds on Technion laboratory materials. The RTL files retain the original source credits.
